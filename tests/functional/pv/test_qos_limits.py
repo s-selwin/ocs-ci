@@ -1521,17 +1521,15 @@ class TestQoSPreExistingPVCAfterUpgrade(ManageTest):
                 delete_vac(SILVER_VAC_NAME)
             except Exception as ex:
                 logger.warning(f"Failed to delete VAC {SILVER_VAC_NAME}: {ex}")
-            try:
-                exec_cmd(
-                    f"oc delete project {ns} --ignore-not-found", ignore_error=True
-                )
-            except Exception as ex:
-                logger.warning(f"Failed to delete namespace {ns}: {ex}")
             if tmp_vac_manifest and os.path.exists(tmp_vac_manifest):
                 try:
                     os.remove(tmp_vac_manifest)
                 except OSError as ex:
                     logger.warning(f"Failed to remove {tmp_vac_manifest}: {ex}")
+            # @ignore_leftovers is set on the class, so the leftover checkers do
+            # not cover this test. Fail loudly if the namespace cannot be removed.
+            exec_cmd(f"oc delete project {ns} --ignore-not-found")
+            OCP(kind=constants.NAMESPACE).wait_for_delete(resource_name=ns, timeout=300)
 
         # Register cleanup up front so a mid-test failure still tears down the
         # resources the pre-upgrade phase left behind.
